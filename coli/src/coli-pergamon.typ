@@ -10,7 +10,7 @@
 //   #print-cl-bibliography()                    // or show-all: true  (= \nocite{*})
 
 #import "@preview/pergamon:0.8.0": *
-#import "coli-flush.typ": stretch-before, no-flush
+#import "@preview/traflush:0.1.0": glue, stretch-before, no-flush
 #import "@preview/oxifmt:1.0.0": strfmt
 
 #let nb = "\u{a0}"
@@ -683,7 +683,7 @@
   }
 
   if title != none {
-    stretch-before(heading-above)
+    stretch-before(glue(heading-above, plus: 2 * 72 / 72.27 * 1pt))
     block(above: heading-above, below: heading-below, sticky: true,
       text(size: 10pt, weight: "bold", top-edge: 7pt, bottom-edge: "baseline", title))
   }

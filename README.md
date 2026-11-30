@@ -15,6 +15,18 @@ The usage of the ACL style is documented in [main.pdf](https://github.com/coli-s
 An example of an accepted EMNLP paper prepared with tracl is [Duchnowski et al. 2025](https://aclanthology.org/2025.findings-emnlp.352/).
 
 
+## Flush bottom
+
+tracl justifies completed text columns vertically, like LaTeX's
+`\flushbottom`, with the [traflush](traflush/README.md) package (in
+`traflush/`). The glue between paragraphs and around headings is declared in
+`src/tracl.typ`, copied literally from `acl.sty`, e.g. `glue(2.0 * ex, plus:
+0.5 * ex, minus: 0.2 * ex)` above a section. traflush uses its stretch; the natural sizes
+are matched to the LaTeX PDFs in the heading rule, and shrink is not applied
+(see the traflush README). To work on tracl before a traflush version is on Typst
+Universe, install it locally first: `cd traflush && ./scripts/make-release.sh
+0.1.0 && ./scripts/publish-local.sh`.
+
 ## Obtaining the fonts
 
 Tracl uses [TeX Gyre Termes](https://ctan.org/pkg/tex-gyre-termes) as the serif font for the main text (replaces Times), [TeX Gyre Heros](https://ctan.org/pkg/tex-gyre-heros) as the sans-serif font (replaces Helvetica), and [Inconsolata](https://fonts.google.com/specimen/Inconsolata) as the monospace font. TeX Gyre Termes, in particular, is accepted as a replacement for Times by [aclpubcheck](https://github.com/acl-org/aclpubcheck); it is an extended version of [Nimbus Roman No9 L](https://www.fontsquirrel.com/fonts/nimbus-roman-no9-l), the font that LaTeX uses when you import the `times` package.

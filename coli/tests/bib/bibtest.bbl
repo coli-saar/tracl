@@ -1,0 +1,171 @@
+\begin{thebibliography}{31}
+\expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
+
+\bibitem[{Abid et~al.(2019)Abid, Abdalla, Abid, Khan, Alfozan, and
+  Zou}]{abid2019gradio}
+Abid, Abubakar, Ali Abdalla, Ali Abid, Dawood Khan, Abdulrahman Alfozan, and
+  James Zou. 2019.
+\newblock Gradio: Hassle-free sharing and testing of ml models in the wild.
+\newblock \emph{arXiv preprint arXiv:1906.02569}.
+
+\bibitem[{Aho and Ullman(1972)}]{Aho:72}
+Aho, Alfred~V. and Jeffrey~D. Ullman. 1972.
+\newblock \emph{The Theory of Parsing, Translation and Compiling}, volume~1.
+\newblock Prentice-Hall, Englewood Cliffs, NJ.
+
+\bibitem[{Akmajian and Jackendoff(1970)}]{akmajian}
+Akmajian, Adrian and Ray Jackendoff. 1970.
+\newblock Coreferentiality and stress.
+\newblock \emph{Linguistic Inquiry}, 1(1):124--126.
+
+\bibitem[{Altenberg(1987)}]{altenberg}
+Altenberg, Bengt. 1987.
+\newblock \emph{Prosodic Patterns in Spoken English: Studies in the Correlation
+  between Prosody and Grammar for Text-to-Speech Conversion}, volume~76 of
+  \emph{Lund Studies in English}.
+\newblock Lund University Press, Lund.
+
+\bibitem[{{American Psychological Association}(1983)}]{APA:83}
+{American Psychological Association}. 1983.
+\newblock \emph{Publications Manual}.
+\newblock American Psychological Association, Washington, DC.
+
+\bibitem[{Ando and Zhang(2005)}]{Ando2005}
+Ando, Rie~Kubota and Tong Zhang. 2005.
+\newblock A framework for learning predictive structures from multiple tasks
+  and unlabeled data.
+\newblock \emph{Journal of Machine Learning Research}, 6:1817--1853.
+
+\bibitem[{Andrew and Gao(2007)}]{andrew2007scalable}
+Andrew, Galen and Jianfeng Gao. 2007.
+\newblock Scalable training of {L1}-regularized log-linear models.
+\newblock In \emph{Proceedings of the 24th International Conference on Machine
+  Learning}, pages 33--40.
+
+\bibitem[{Appelt(1982)}]{appelt}
+Appelt, Douglas~E. 1982.
+\newblock Planning natural-language utterances to satisfy multiple goals.
+\newblock Technical Report 259, SRI.
+
+\bibitem[{Ayers(1992)}]{ayers}
+Ayers, Gail~M. 1992.
+\newblock Discourse functions of pitch range in spontaneous and read speech.
+\newblock Paper presented at the Linguistic Society of America annual meeting.
+
+\bibitem[{Baart(1987)}]{baart}
+Baart, J. L.~G. 1987.
+\newblock \emph{Focus, Syntax, and Accent Placement}.
+\newblock Ph.D. thesis, University of Leyden, Leyden.
+
+\bibitem[{Benoit and Bailly(1989)}]{benoit}
+Benoit, Christian and Gerard Bailly, editors. 1989.
+\newblock \emph{Proceedings of the Eurpoean Speech Communication Association
+  Workshop on Speech Synthesis, \emph{Autrans, September}}. European Speech
+  Communication Association. Institut de la Communication Parlee, Grenoble.
+
+\bibitem[{Cahn(1989)}]{cahn}
+Cahn, Janet~E. 1989.
+\newblock Generating expression in synthesized speech.
+\newblock Master's thesis, Massachusetts Institute of Technology, May.
+
+\bibitem[{Chandra, Kozen, and Stockmeyer(1981)}]{Chandra:81}
+Chandra, Ashok~K., Dexter~C. Kozen, and Larry~J. Stockmeyer. 1981.
+\newblock Alternation.
+\newblock \emph{Journal of the Association for Computing Machinery},
+  28(1):114--133.
+
+\bibitem[{Copestake, Lascarides, and Flickinger(2001)}]{Copestake2001}
+Copestake, Ann, Alex Lascarides, and Dan Flickinger. 2001.
+\newblock {An Algebra for Semantic Construction in Constraint-Based Grammars}.
+\newblock In \emph{Proceedings of the 39th Annual Conference of the Association
+  for Computational Linguistics (ACL-01)}, pages 140--147, Toulouse, France.
+
+\bibitem[{Cutler(1983)}]{cutler}
+Cutler, Anne. 1983.
+\newblock Speakers' conception of the functions of prosody.
+\newblock In Anne Cutler and D.~Robert Ladd, editors, \emph{Prosody: Models and
+  Measurements}. Springer-Verlag, Berlin, pages 79--92.
+
+\bibitem[{Gusfield(1997)}]{Gusfield:97}
+Gusfield, Dan. 1997.
+\newblock \emph{Algorithms on Strings, Trees and Sequences}.
+\newblock Cambridge University Press, Cambridge, UK.
+
+\bibitem[{Jurafsky and Martin(2000)}]{jurafsky}
+Jurafsky, Daniel and James~H. Martin. 2000.
+\newblock \emph{Speech and Language Processing}, chapter~1. Prentice Hall.
+
+\bibitem[{Krahmer et~al.(1999)Krahmer, Swerts, Theune, and Weegels}]{krahmer}
+Krahmer, Emiel, M.~Swerts, Mariet Theune, and M.~Weegels. 1999.
+\newblock Error spotting in human-machine interactions.
+\newblock In \emph{Proceedings of EUROSPEECH-99}, pages 1423--1426, Budapest.
+
+\bibitem[{von Neumann(1963)}]{vneumann}
+von Neumann, John. 1963.
+\newblock \emph{Collected Works: Volume {V}}.
+\newblock Macmillan Company, New York.
+
+\bibitem[{Rasooli and Tetreault(2015)}]{rasooli-tetrault-2015}
+Rasooli, Mohammad~Sadegh and Joel~R. Tetreault. 2015.
+\newblock Yara parser: {A} fast and accurate dependency parser.
+\newblock \emph{Computing Research Repository}, arXiv:1503.06733.
+\newblock Version 2.
+
+\bibitem[{Robinson(1964)}]{robinson}
+Robinson, Jane~J. 1964.
+\newblock Automatic parsing and fact retrieval: A comment on grammar,
+  paraphrase, and meaning.
+\newblock Memorandum RM-3892-PR, The RAND Corporation, Santa Monica, CA.
+
+\bibitem[{Sgall(1970)}]{sgall}
+Sgall, Petr. 1970.
+\newblock L'ordre des mots et la semantique.
+\newblock In Ferenc Kiefer, editor, \emph{Studies in Syntax and Semantics}. D.
+  Reidel, New York, pages 231--240.
+
+\bibitem[{Sp\"arck~Jones(1964)}]{spaerckjones}
+Sp\"arck~Jones, Karen. 1964.
+\newblock \emph{Synonymy and Semantic Classification}.
+\newblock {D.Phil.}\ dissertation, Cambridge University, Cambridge, England.
+
+\bibitem[{Surname(2022)}]{article1}
+Surname, FirstName. 2022.
+\newblock This is an example of sample bibitem article title.
+\newblock \emph{Sample Journal}.
+
+\bibitem[{Surname(2024)}]{article2}
+Surname, FirstName. 2024.
+\newblock This is an example of sample bibitem article title.
+\newblock \emph{Sample Journal}, 1(1):1--15.
+
+\bibitem[{Surname(2025{\natexlab{a}})}]{article3}
+Surname, FirstName. 2025{\natexlab{a}}.
+\newblock This is an example of sample bibitem article title.
+\newblock \emph{Sample Journal}, 1(2):12--25.
+
+\bibitem[{Surname(2025{\natexlab{b}})}]{article4}
+Surname, FirstName. 2025{\natexlab{b}}.
+\newblock This is an example of sample bibitem article title.
+\newblock In \emph{Sample Conference}, pages 1--12, Singapore.
+
+\bibitem[{Surname(2025{\natexlab{c}})}]{article5}
+Surname, FirstName. 2025{\natexlab{c}}.
+\newblock This is an example of sample bibitem article title.
+\newblock In \emph{Sample Conference}, pages 12--25, Singapore.
+
+\bibitem[{Surname(2025{\natexlab{d}})}]{article6}
+Surname, FirstName. 2025{\natexlab{d}}.
+\newblock This is an example of sample bibitem article title.
+\newblock In \emph{Sample Conference}, pages 50--100, Singapore.
+
+\bibitem[{Winograd(1972)}]{winograd}
+Winograd, Terry. 1972.
+\newblock \emph{Understanding Natural Language}.
+\newblock Academic Press, New York.
+
+\bibitem[{Woods(1970)}]{woods}
+Woods, William~A. 1970.
+\newblock Transition network grammars for natural language analysis.
+\newblock \emph{Communications of the {ACM}}, 13(10):591--606.
+
+\end{thebibliography}

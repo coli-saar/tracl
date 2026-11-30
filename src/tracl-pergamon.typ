@@ -1,5 +1,5 @@
 #import "tracl-units.typ": tex-pt
-#import "tracl-flushbottom.typ": natural-spacing
+#import "@preview/traflush:0.1.0": no-flush
 #import "@preview/oxifmt:1.0.0": strfmt
 #import "@preview/pergamon:0.7.1": *
 #let dev = pergamon-dev
@@ -137,7 +137,7 @@
   {
     set par(hanging-indent: 1em, leading: 5pt)
     set text(size: 10 * tex-pt)
-    natural-spacing(print-bibliography(
+    no-flush(print-bibliography(
       format-reference: acl-ref,
       sorting: "nyt",
       label-generator: acl-cite.label-generator,

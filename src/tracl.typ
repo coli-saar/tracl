@@ -1,6 +1,30 @@
 #import "tracl-units.typ": tex-pt, body-size
-#import "tracl-flushbottom.typ": flush-bottom
+#import "@preview/traflush:0.1.0": flush-bottom, glue
 
+// The glue of acl.sty, which traflush stretches on flush-bottom pages:
+// \parskip between paragraphs and the skips of \section, \subsection and
+// \subsubsection (with \@startsection's sign convention undone: a negative
+// beforeskip only means "do not indent the next paragraph"). As in LaTeX,
+// traflush adds the \parskip glue above and below a heading to the
+// heading's own glue. Levels 4 and 5, which acl.sty sets as run-in heads,
+// are block headings in tracl and get the glue of level 3. Only the stretch
+// (and shrink) of the heading glue is used: the natural skips are matched to
+// the baseline distances in the LaTeX PDFs (see the heading rule below).
+// 1ex is the x-height of the 11pt Times body, about 4.9 TeX points.
+#let ex = 4.9 * tex-pt
+#let acl-parskip = glue(0pt, plus: 1 * tex-pt)
+#let acl-headings = {
+  let section = glue(2.0 * ex, plus: 0.5 * ex, minus: 0.2 * ex)
+  let subsection = glue(1.8 * ex, plus: 0.5 * ex, minus: 0.2 * ex)
+  let subsubsection = glue(1.5 * ex, plus: 0.5 * ex, minus: 0.2 * ex)
+  (
+    "1": (above: section, below: glue(1.5 * ex, plus: 0.3 * ex, minus: 0.2 * ex)),
+    "2": (above: subsection, below: glue(0.8 * ex, plus: 0.2 * ex)),
+    "3": (above: subsubsection, below: glue(0.5 * ex, plus: 0.2 * ex)),
+    "4": (above: subsubsection, below: glue(0.5 * ex, plus: 0.2 * ex)),
+    "5": (above: subsubsection, below: glue(0.5 * ex, plus: 0.2 * ex)),
+  )
+}
 
 #import "@preview/bullseye:0.1.0": *
 #import "@preview/oxifmt:1.0.0": strfmt
@@ -310,7 +334,7 @@
   print-title-footnotes()
 
   let body = if flushbottom {
-    context { if target() == "paged" { flush-bottom(doc) } else { doc } }
+    context { if target() == "paged" { flush-bottom(doc, paragraphs: acl-parskip, headings: acl-headings) } else { doc } }
   } else { doc }
   if suppress-refsection { body } else { acl-refsection(body) }
 

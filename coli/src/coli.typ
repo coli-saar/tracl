@@ -6,7 +6,7 @@
 
 #import "coli-pergamon.typ": cl-refsection
 #import "@preview/ctheorems:1.1.3": thmenv, thmcounters, thm-qed-show, thm-qed-done, thm-qed-symbol, thm-has-qedhere, qedhere
-#import "coli-flush.typ": flush-bottom, stretch-before, stretch-after, run-in-start, no-flush, at-top, end-mark, separator as flush-separator
+#import "@preview/traflush:0.1.0": flush-bottom, glue, natural, stretch-before, stretch-after, run-in-start, no-flush, at-top, end-mark, separator as flush-separator
 
 #let tpt = 72 / 72.27 * 1pt
 
@@ -150,7 +150,14 @@
 // height h and depth d of the display and convert them into block spacing.
 // ---------------------------------------------------------------------------
 
-#let display-math(it, skip: 12 * tpt, bskip: 12 * tpt, line-top: top-skip, prev-depth: 2 * tpt, stretch: true) = context {
+// The \baselineskip around displays in the main text (set by coli()).
+#let display-bskip = state("coli-display-bskip", 12 * tpt)
+
+// The block spacing above and below a display. Call from a context.
+#let display-spacing(it, skip: auto, bskip: auto, line-top: top-skip, prev-depth: 2 * tpt) = {
+  // the natural size of the "display" glue (\abovedisplayskip)
+  let skip = if skip == auto { natural("display") } else { skip }
+  let bskip = if bskip == auto { display-bskip.get() } else { bskip }
   let probe = 1000pt
   let total = measure(it).height
   // depth below the baseline: a box with the display, next to a very tall strut
@@ -161,9 +168,36 @@
   }).height - probe
   let h = total - d
   // TeX: baseline distance = skip + max(bskip, depth above + lineskip + height below)
-  let above = skip + calc.max(bskip, prev-depth + 1 * tpt + h) - h
-  let below = skip + calc.max(bskip, d + 1 * tpt + line-top) - d - line-top
-  if stretch { stretch-before(above) }
+  (
+    skip: skip,
+    above: skip + calc.max(bskip, prev-depth + 1 * tpt + h) - h,
+    below: skip + calc.max(bskip, d + 1 * tpt + line-top) - d - line-top,
+  )
+}
+
+// Marks the end of a theorem or proof body.
+#let theorem-end-mark = [#metadata("coli-thm-end")<coli-thm-end>]
+
+// Whether the display here ends a theorem or proof: the next theorem end
+// comes before any further paragraph, display or figure. (Document order
+// only, so that the answer does not depend on the layout.)
+#let display-ends-theorem() = {
+  let ends = query(selector(<coli-thm-end>).after(here(), inclusive: false))
+  if ends.len() == 0 { return false }
+  let material = selector.or(<coli-par-end>, math.equation.where(block: true), figure)
+  query(material.after(here(), inclusive: false).before(ends.first().location())).len() == 0
+}
+
+#let display-math(it, skip: auto, bskip: auto, line-top: top-skip, prev-depth: 2 * tpt, stretch: true) = context {
+  let (skip, above, below) = display-spacing(it, skip: skip, bskip: bskip, line-top: line-top, prev-depth: prev-depth)
+  // At the end of a theorem, the theorem places the space below the display
+  // (and its stretch), after its own end.
+  let last = stretch and display-ends-theorem()
+  if last {
+    [#metadata(below)<coli-display-below>]
+    below = 0pt
+  }
+  if stretch { stretch-before("display", adjust: above - skip) }
   block(above: above, below: below, width: 100%, {
     if thm-has-qedhere(it) {
       // \qedhere in a proof: the QED box at the right margin, on this line
@@ -174,7 +208,7 @@
     } else { it }
     if stretch { end-mark }
   })
-  if stretch { stretch-after() }
+  if stretch and not last { stretch-after("display") }
 }
 
 // ---------------------------------------------------------------------------
@@ -193,9 +227,9 @@
     let normalsize = cfg.normalsize
     let left-margin = lc.margins.at(calc.min(depth, 2))
     let item-sep = if depth == 0 { lc.itemsep } else { 0pt }
-    let topsep = if depth == 0 { lc.topsep } else { 0pt }
+    let topsep = if depth == 0 { natural("list") } else { 0pt }
     list-depth.update(d => d + 1)
-    if depth == 0 { stretch-before(topsep + normalsize.at(1) - top-skip) }
+    if depth == 0 { stretch-before("list", adjust: normalsize.at(1) - top-skip) }
     block(
       above: topsep + normalsize.at(1) - top-skip,
       below: topsep + normalsize.at(1) - top-skip,
@@ -218,7 +252,7 @@
         if depth == 0 { end-mark }
       },
     )
-    if depth == 0 { stretch-after() }
+    if depth == 0 { stretch-after("list") }
     list-depth.update(d => d - 1)
   }
 }
@@ -261,10 +295,10 @@
 #let extract(body, source: none) = context {
   let cfg = config.get()
   let ec = cfg.extract
-  stretch-before(ec.above + ec.size.at(1) - top-skip)
+  stretch-before("extract", adjust: ec.size.at(1) - top-skip)
   block(
-    above: ec.above + ec.size.at(1) - top-skip,
-    below: ec.below + cfg.normalsize.at(1) - top-skip,
+    above: natural("extract") + ec.size.at(1) - top-skip,
+    below: natural("extract", side: "below") + cfg.normalsize.at(1) - top-skip,
     inset: (left: ec.left, right: ec.right),
     {
       set par(first-line-indent: (amount: cfg.par-indent, all: false), justify: not ec.ragged)
@@ -275,33 +309,33 @@
       end-mark
     },
   )
-  stretch-after()
+  stretch-after("extract")
 }
 
 /// Displayed text (\begin{displaytext}): flush left with hanging indent.
 #let displaytext(body) = context {
   let normalsize = config.get().normalsize
-  stretch-before(14 * tpt + normalsize.at(1) - top-skip)
+  stretch-before("displaytext", adjust: normalsize.at(1) - top-skip)
   block(
-    above: 14 * tpt + normalsize.at(1) - top-skip,
-    below: 12 * tpt + normalsize.at(1) - top-skip,
+    above: natural("displaytext") + normalsize.at(1) - top-skip,
+    below: natural("displaytext", side: "below") + normalsize.at(1) - top-skip,
     {
       set par(first-line-indent: 0pt, hanging-indent: 18 * tpt)
       body
       end-mark
     },
   )
-  stretch-after()
+  stretch-after("displaytext")
 }
 
 /// Labeled steps (\begin{algorithm} ... \item[Step 1] ...). Pass pairs
 /// (label, body).
 #let algorithm(..steps) = context {
   let normalsize = config.get().normalsize
-  stretch-before(12 * tpt + normalsize.at(1) - top-skip)
+  stretch-before("algorithm", adjust: normalsize.at(1) - top-skip)
   block(
-  above: 12 * tpt + normalsize.at(1) - top-skip,
-  below: 12 * tpt + normalsize.at(1) - top-skip,
+  above: natural("algorithm") + normalsize.at(1) - top-skip,
+  below: natural("algorithm", side: "below") + normalsize.at(1) - top-skip,
   {
     set par(first-line-indent: 0pt)
     for (i, (label, body)) in steps.pos().enumerate() {
@@ -310,15 +344,15 @@
     end-mark
   },
   )
-  stretch-after()
+  stretch-after("algorithm")
 }
 
 /// Acknowledgments section (\begin{acknowledgments}).
 #let acknowledgments(body) = context {
   let normalsize = config.get().normalsize
   let par-indent = config.get().par-indent
-  stretch-before(14 * tpt + normalsize.at(1) - top-skip)
-  block(above: 14 * tpt + normalsize.at(1) - top-skip, below: 2 * tpt + small.at(1) - top-skip, sticky: true,
+  stretch-before("acknowledgments", adjust: normalsize.at(1) - top-skip)
+  block(above: natural("acknowledgments") + normalsize.at(1) - top-skip, below: 2 * tpt + small.at(1) - top-skip, sticky: true,
     text(weight: "bold")[Acknowledgments])
   set par(first-line-indent: (amount: par-indent, all: false), justify: false)
   set text(hyphenate: false)  // \raggedright: TeX hardly ever hyphenates
@@ -363,19 +397,45 @@
 #let indent-next = par(spacing: 0pt, leading: 0pt, first-line-indent: 0pt,
   text(size: 0pt, top-edge: 0pt, bottom-edge: 0pt, box()))
 
+// The head and the body are set in the page's flow, not in a block, so that
+// a theorem breaks across pages and the glue in it (around displays, lists,
+// ...) stretches with the page, as in LaTeX. A zero-height block in front
+// keeps the head's paragraph from being indented; one at the end replaces
+// the paragraph spacing after the body (a block's spacing takes precedence
+// over it), so that only the skip below remains.
+#let theorem-start(kind, adjust) = {
+  stretch-before(kind, adjust: adjust)
+  block(above: natural(kind) + adjust, below: 0pt, height: 0pt, width: 100%)
+}
+#let theorem-end = block(above: 0pt, below: 0pt, height: 0pt, width: 100%)
+
+// The skip after a theorem or proof: its own, or the one below a display that
+// ends it (reported by the display), whichever is larger (LaTeX's
+// \addvspace). Call from a context at the start of the theorem.
+#let theorem-skip-below(kind, adjust) = {
+  let skip = natural(kind, side: "below") + adjust
+  let ends = query(selector(<coli-thm-end>).after(here()))
+  if ends.len() == 0 { return skip }
+  let displays = query(selector(<coli-display-below>).after(here()).before(ends.first().location()))
+  if displays.len() == 0 { skip } else { calc.max(skip, displays.last().value) }
+}
+
 #let theorem-format(head) = (name, number, body, ..args) => context {
   let cfg = config.get()
-  let skip = 6 * tpt + cfg.normalsize.at(1) - top-skip
-  stretch-before(skip)
-  block(above: skip, below: 0pt, width: 100%, {
-    strong[#head#if number != none [ #number]#if name != none [ (#name)]]
-    linebreak()
-    body
-    end-mark
-  })
-  stretch-after()
+  let adjust = cfg.normalsize.at(1) - top-skip
+  theorem-start("theorem", adjust)
+  // amsthm style "break" of clv2025: bold head, the note in the text font,
+  // no final punctuation, the body on a new line
+  strong[#head#if number != none [ #number]]
+  if name != none [ (#name)]
+  linebreak()
+  body
+  end-mark
+  theorem-end-mark
+  theorem-end
+  stretch-after("theorem")
   indent-next
-  v(skip, weak: true)
+  v(theorem-skip-below("theorem", adjust), weak: true)
 }
 
 /// A theorem-like environment in the CL style, e.g.
@@ -402,22 +462,22 @@
 // box at the end of the last line (or where `#qedhere` is put).
 #let proof-format(label) = (name, number, body, ..args) => context {
   let cfg = config.get()
-  let skip = 6 * tpt + cfg.normalsize.at(1) - top-skip
-  stretch-before(skip, weight: 6)
-  block(above: skip, below: 0pt, width: 100%, {
-    thm-qed-done.update(false)
-    emph[#if name != none { name } else { label }.]
-    h(0.5em)
-    body
-    context if thm-qed-done.at(here()) == false {
-      h(1fr)
-      thm-qed-show
-    }
-    end-mark
-  })
-  stretch-after(weight: 6)
+  let adjust = cfg.normalsize.at(1) - top-skip
+  theorem-start("proof", adjust)
+  thm-qed-done.update(false)
+  emph[#if name != none { name } else { label }.]
+  h(0.5em)
+  body
+  context if thm-qed-done.at(here()) == false {
+    h(1fr)
+    thm-qed-show
+  }
+  end-mark
+  theorem-end-mark
+  theorem-end
+  stretch-after("proof")
   indent-next
-  v(skip, weak: true)
+  v(theorem-skip-below("proof", adjust), weak: true)
 }
 
 /// Proof (\begin{proof}); `#proof[Proof of @thm:main][...]` changes the label.
@@ -675,6 +735,7 @@
   let normalsize = cfg.normalsize
   let par-indent = cfg.par-indent
   let bskip = if manuscript { 2 * normalsize.at(1) } else { normalsize.at(1) }
+  display-bskip.update(bskip)
   // distance between the last line of a paragraph and the next line (plus \parskip)
   let par-gap = bskip - top-skip + cfg.parskip
 
@@ -708,15 +769,31 @@
   // A head directly after another (no text in between) sets LaTeX's
   // \if@nobreak, and \@startsection then adds no skip of its own: the
   // afterskip of the previous head (12pt) is the whole gap, without stretch.
-  // A display head marks its end; the next head checks whether it starts
-  // right there (in the same column).
+  // A display head marks its end and every paragraph marks its end; a head
+  // follows another directly if no paragraph, display or figure ends in
+  // between. (This depends on the order of the document only, not on
+  // positions, so it does not disturb convergence.)
   let heading-end = [#metadata("coli-heading-end")<coli-heading-end>]
+  let par-end = [#metadata("coli-par-end")<coli-par-end>]
+  let ends-marked(body) = {
+    // the last leaf of the paragraph body (sequences may be nested)
+    let last = body
+    while last.fields().at("children", default: ()).len() > 0 { last = last.children.last() }
+    last.func() == metadata and last.value == "coli-par-end"
+  }
+  show par: it => if ends-marked(it.body) { it } else {
+    let fields = it.fields()
+    let body = fields.remove("body")
+    let original-label = fields.remove("label", default: none)
+    // `+` keeps the sequence flat, so that a marker that traflush puts at the
+    // start of the paragraph stays its first child.
+    [#par(..fields, body + par-end)#original-label]
+  }
   let follows-heading() = {
     let prev = query(selector(<coli-heading-end>).before(here()))
     if prev.len() == 0 { return false }
-    let a = prev.last().location().position()
-    let b = here().position()
-    a.page == b.page and calc.abs(a.x - b.x) < 1pt and b.y - a.y >= -0.5pt and b.y - a.y < 12 * tpt + par-gap + 1pt
+    let material = selector.or(<coli-par-end>, figure, math.equation.where(block: true))
+    query(material.after(prev.last().location()).before(here())).len() == 0
   }
   // A head (section): bold, "1. Title", 12pt above and below.
   show heading.where(level: 1): it => context {
@@ -728,8 +805,8 @@
     }
     // The first section follows the abstract's \addvspace{12pt}, which
     // swallows the (equal) stretchable section skip in LaTeX.
-    if not (counter(heading).get() == (1,) and not app) and not follows-heading() { stretch-before(12 * tpt + par-gap) }
-    block(above: 12 * tpt + par-gap, below: 12 * tpt + par-gap, sticky: true, {
+    if not (counter(heading).get() == (1,) and not app) and not follows-heading() { stretch-before("heading", adjust: par-gap) }
+    block(above: natural("heading") + par-gap, below: natural("heading", side: "below") + par-gap, sticky: true, {
       set par(first-line-indent: 0pt, justify: false, hanging-indent: 0pt)
       set text(size: normalsize.at(0), weight: "bold")
       if it.numbering != none and app {
@@ -744,8 +821,8 @@
   }
   // B head (subsection): bold, "1.1 Title", 12pt above and below.
   show heading.where(level: 2): it => context {
-    if not follows-heading() { stretch-before(12 * tpt + par-gap) }
-    block(above: 12 * tpt + par-gap, below: 12 * tpt + par-gap, sticky: true, {
+    if not follows-heading() { stretch-before("heading", adjust: par-gap) }
+    block(above: natural("heading") + par-gap, below: natural("heading", side: "below") + par-gap, sticky: true, {
       set par(first-line-indent: 0pt, justify: false)
       set text(size: normalsize.at(0), weight: "bold")
       if it.numbering != none [#counter(heading).display()#h(0.25em)#it.body] else { it.body }
@@ -760,7 +837,7 @@
       v(-12 * tpt)
       flush-separator
     } else {
-      run-in-start(12 * tpt + par-gap, par-gap, par-indent)
+      run-in-start("heading", adjust: par-gap)
     }
     text(weight: "bold", {
       if it.numbering != none [#counter(heading).display()#h(0.25em)]
@@ -771,16 +848,27 @@
   // D head (paragraph): italic run-in, unnumbered.
   show heading.where(level: 4): it => {
     context if follows-heading() {
-      v(12 * tpt + par-gap, weak: true)
+      // the afterskip of the head before
+      v(natural("heading", side: "below") + par-gap, weak: true)
       flush-separator
     } else {
-      run-in-start(12 * tpt + par-gap, par-gap, par-indent)
+      run-in-start("heading", adjust: par-gap)
     }
     text(style: "italic", weight: "regular", [#it.body.])
   }
+  // E head (subparagraph): upright run-in "Title.", indented by \parindent,
+  // 6pt plus 2pt above and 1em after the period.
   show heading.where(level: 5): it => {
-    v(6 * tpt + par-gap, weak: true)
-    [#it.body.]
+    context if follows-heading() {
+      // the afterskip of the head before
+      v(natural("heading", side: "below") + par-gap, weak: true)
+      flush-separator
+    } else {
+      run-in-start("subparagraph", adjust: par-gap)
+    }
+    h(par-indent)
+    text(weight: "regular", [#it.body.])
+    h(1em)
   }
 
   // ----- lists -----
@@ -796,7 +884,7 @@
   show math.equation.where(block: true): set block(above: 0pt, below: 0pt)
   // rows of multi-line displays: \jot = 6pt, plus \lineskip for tall rows
   show math.equation.where(block: true): set par(leading: 8.6 * tpt)
-  show math.equation.where(block: true): it => display-math(it, skip: cfg.display-skip, bskip: bskip)
+  show math.equation.where(block: true): it => display-math(it)
 
   // ----- figures and tables -----
   let fig-numbering = n => context {
@@ -817,7 +905,9 @@
   }
   show figure: it => {
     // theorem environments (ctheorems) are figures of kind "thmenv"
-    if it.kind == "thmenv" { return it.body }
+    // Typst centres the content of figures; the theorem body is set like
+    // the text around it.
+    if it.kind == "thmenv" { return { set align(left); it.body } }
     set align(left)
     let cap-below = it.caption != none and it.kind != table
     // \intextsep 12pt (+ the depth of the line above), \vskip-2.6pt after the caption
@@ -830,9 +920,10 @@
       // \intextsep is added with \vskip, i.e. on top of the skip before it
       // (paragraph spacing or a heading's afterskip), except at a page top.
       context if not at-top() { flush-separator }
-      stretch-before(14.7 * tpt - par-gap)
-      no-flush(block(above: 14.7 * tpt - par-gap, below: 14.1 * tpt, { content; end-mark }))
-      stretch-after()
+      stretch-before("figure", adjust: 2.7 * tpt - par-gap)
+      no-flush(block(above: natural("figure") + 2.7 * tpt - par-gap,
+        below: natural("figure", side: "below") + 2.1 * tpt, { content; end-mark }))
+      stretch-after("figure")
     } else {
       place(it.placement, float: true, scope: it.scope, clearance: 30 * tpt, no-flush(content))
     }
@@ -891,6 +982,24 @@
   // \maketitle resets the footnote counter
   counter(footnote).update(0)
 
-  show: flush-bottom.with(enabled: flushbottom)
+  // The glue of clv2025.cls, which traflush stretches on flush-bottom pages.
+  // The template adds the TeX-to-Typst baseline corrections to the natural
+  // sizes (`adjust`). clv2025 has no active shrink ("minus") in these skips.
+  let ec = cfg.extract
+  show: flush-bottom.with(enabled: flushbottom, stretch: (
+    // \section ... \paragraph: beforeskip -12pt plus -2pt (the minus sign
+    // only means "do not indent the next paragraph"), afterskip 12pt
+    heading: (above: glue(12 * tpt, plus: 2 * tpt), below: 12 * tpt),
+    subparagraph: glue(6 * tpt, plus: 2 * tpt),
+    acknowledgments: glue(14 * tpt, plus: 2 * tpt),
+    display: glue(cfg.display-skip, plus: 2 * tpt),  // \abovedisplayskip
+    list: glue(cfg.list.topsep, plus: 2 * tpt),      // \topsep
+    extract: (above: glue(ec.above, plus: 2 * tpt), below: glue(ec.below, plus: 2 * tpt)),
+    displaytext: (above: glue(14 * tpt, plus: 2 * tpt), below: glue(12 * tpt, plus: 2 * tpt)),
+    algorithm: glue(12 * tpt, plus: 2 * tpt),
+    theorem: glue(6 * tpt, plus: 2 * tpt),           // \topsep of the break style
+    proof: glue(6 * tpt, plus: 6 * tpt),             // amsthm's \topsep
+    figure: glue(12 * tpt, plus: 2 * tpt),           // \intextsep
+  ))
   body
 }

@@ -123,8 +123,12 @@ skips that can stretch in `clv2025.cls` (each "plus 2pt"): above headings,
 around lists, display math, extracts, display text and algorithms, and around
 in-text figures and tables. Paragraphs never stretch. The last page of the
 document and pages that end with `#pagebreak()` stay ragged. This is done
-with weak fractional spacing in `src/coli-flush.typ`; `flushbottom: false`
-turns it off.
+with the [traflush](../traflush/README.md) package, which tracoli imports;
+`flushbottom: false` turns it off. The glue of each kind of space is
+declared once, at the end of `coli()` in `src/coli.typ`, as in the class,
+e.g. `heading: (above: glue(12 * tpt, plus: 2 * tpt), below: 12 * tpt)` or
+`proof: glue(6 * tpt, plus: 6 * tpt)` (`tpt` is TeX's point). Both the natural sizes and the stretch come from there; the template
+code only adds the corrections between TeX's and Typst's baseline models.
 
 A heading that directly follows another heading (with no text in between)
 adds no space of its own, as with LaTeX's `\@startsection` after a heading.
@@ -158,10 +162,17 @@ The environments are `theorem`, `lemma`, `proposition`, `corollary`,
 `definition`, `example`, `remark`, `notation`, `assumption`, `case` and
 `numtheorem` (a second "Theorem" with its own counter), plus `proof` and
 `solution`. References (`@thm:trees`) print "Theorem 1". The class has no
-starred (unnumbered) variants; `numbering: none` gives one. As in LaTeX, a
-paragraph after a theorem or proof is indented. `tests/theorems/` compares
-all environments with LaTeX (`theorems-comparison.pdf`); every line is within
-0.5pt.
+starred (unnumbered) variants; `numbering: none` gives one. As in the class,
+the head ("Lemma 1") is bold and on a line of its own, a note ("(Main Lemma)")
+is in the text font, and there is no final period. The body is set flush
+left and justified like the text around it. Theorems and proofs are set in
+the page's flow, not in a box: they break across pages, and the glue inside
+them (around displays, lists, ...) stretches with the rest of a flush-bottom
+page, as in LaTeX. As in LaTeX, a paragraph after a theorem or proof is
+indented. `tests/theorems/` compares all environments with
+LaTeX (`theorems-comparison.pdf`), including a theorem with a display and a
+proof with displays that runs across a page break; every line starts within
+0.5pt of the LaTeX line, both vertically and horizontally.
 
 ### Fonts
 
@@ -186,6 +197,11 @@ with `--font-path`. Without them, Typst falls back to another font and the
 layout no longer matches the journal.
 
 ## Packaging
+
+tracoli imports `@preview/traflush` (in `../traflush/`). Until that version
+is on Typst Universe, install it first with traflush's own
+`scripts/make-release.sh` and `scripts/publish-local.sh`, or the tests and
+templates will not compile.
 
 The scripts in `scripts/` are the same as tracl's, for the package
 `tracoli`; run them from this directory.
@@ -225,6 +241,8 @@ class:
   position, font and size.
 - `compare.py ref.pdf typst.pdf` matches lines of the two PDFs and prints the
   vertical offset of each.
+- `summary.py ref.pdf typst.pdf` counts the matched lines within 0.5pt and
+  2pt vertically, and those that start more than 0.5pt to the left or right.
 - `sidebyside.py ref.pdf typst.pdf out [dpi] [pages]` renders pages next to
   each other; `comparison.pdf` is the result for the sample article.
 

@@ -1,0 +1,11 @@
+[package]
+name = "traflush"
+version = "VERSION"
+compiler = "0.15.0"
+entrypoint = "lib.typ"
+authors = ["Alexander Koller <https://www.coli.uni-saarland.de/~koller/>"]
+license = "Apache-2.0"
+description = "Flush-bottom pages and columns, with stretchable space declared like LaTeX glue."
+repository = "https://github.com/coli-saar/tracl"
+keywords = ["flushbottom", "vertical justification", "LaTeX", "layout", "columns"]
+categories = ["layout"]
