@@ -1,0 +1,196 @@
+# Typst template for *Computational Linguistics*
+
+A Typst template that reproduces the layout of the journal *Computational
+Linguistics* (MIT Press / ACL), modeled on the official LaTeX class
+`clv2025.cls` and the BibTeX style `compling.bst` from the
+[CL style page](https://cljournal.org/index.php/cljournal/StyleGuide).
+The bibliography is typeset with [Pergamon](https://typst.app/universe/package/pergamon) 0.8.0.
+
+It lives next to tracl, but is a separate template: CL is a single-column
+6.75 × 10 in journal page set in Palatino, and shares almost nothing with the
+two-column *ACL layout except the citation conventions.
+
+All class options of `clv2025.cls` are available (see
+[Article types](#article-types-class-options)), and pages are filled to the
+bottom like LaTeX's `\flushbottom` (see [Flush bottom](#flush-bottom)).
+
+**Important note:** _Computational Linguistics_ has a policy that you must submit LaTeX sources for the camera-ready version. Consider this template an experimental tech demo, or be ready to convert your document to LaTeX when it gets accepted.
+
+## Usage
+
+```typ
+#import "lib.typ": *
+
+#add-cl-bib-resource(read("references.bib"))
+
+#show: coli.with(
+  dochead: [Long Paper],               // \dochead
+  title: [The Title of the Article],
+  authors: [Ann Author#super[1], Bob Author#super[2]#thanks[Corresponding author]],
+  affiliations: (
+    [University One \ #h(1em)#email("ann@uni-one.edu")],
+    [University Two],
+  ),
+  abstract: [...],
+  running-title: [Short Title],        // \runningtitle
+  running-author: [Author and Author], // \runningauthor
+  page-one-footer: [Action editor: ... Submission received: ...],
+  // style: "discussion",              // class option, see below
+  // manuscript: true,                 // double-spaced submission version
+  // flushbottom: false,               // ragged-bottom pages
+)
+
+= Introduction
+As shown by @woods, ... #citet("akmajian") argue ... #citep("woods", "winograd") ...
+
+=== A run-in C head
+Text continues on the same line (no blank line after the heading).
+
+#acknowledgments[We thank ...]
+
+#show: appendix
+= An Appendix Section      // "Appendix A: An Appendix Section"
+
+#print-cl-bibliography()
+```
+
+`template/main.typ` is a complete port of the official sample article
+`COLI_template.tex`, and `template/main.pdf` is its output.
+
+### What maps to what
+
+| LaTeX (clv2025) | Typst |
+| --- | --- |
+| `\dochead`, `\title`, `\author`, `\affilblock`/`\affil` | `dochead:`, `title:`, `authors:`, `affiliations:` |
+| `\thanks` (∗, ∗∗, †, … marks) | `#thanks[...]` |
+| `\pageonefooter`, `\jvol`, `\jnum`, `\jyear` | `page-one-footer:`, `volume:`, `number:`, `year:` |
+| `\section` … `\paragraph` | `=` (A head), `==` (B head), `===` (run-in C head), `====` (run-in italic D head) |
+| `enumerate`, `itemize` | `+`, `-` (CL list geometry: 36pt indent, 18pt right margin) |
+| `extract`, `displaytext`, `algorithm` | `#extract[...]`, `#displaytext[...]`, `#algorithm(([Step 1], [...]), ...)` |
+| `acknowledgments` | `#acknowledgments[...]` |
+| `\appendix`, `\appendixsection` | `#show: appendix` then `=` headings |
+| `\sptitle`, `\pubinfo`, `\reviewer`, `\endbody` | `dochead:`, `pubinfo:`, `reviewer:`, `#endbody()` |
+| `\bookinfo{title}{info}` | `#bookinfo[title][info]` |
+| `\cite` / `\citet` (natbib) | `@key` or `#citep(..)` / `#citet(..)`; also `#citeyear`, `#citename` |
+| booktabs `\toprule` etc. | `toprule`, `midrule`, `bottomrule`, `cmidrule(a, b)`, `inset: booktabs-inset(..)` |
+
+### Article types (class options)
+
+`style:` selects the layout that `clv2025.cls` selects with a class option:
+
+| `\documentclass[...]{clv2025}` | `style:` | Layout |
+| --- | --- | --- |
+| (none) | `"article"` (default) | Regular papers |
+| `discussion` | `"discussion"` | Squibs and Discussions: title ragged right without the 4pc right indent, `\sptitle` with it |
+| `bookreview` | `"bookreview"` | Book Review: 12pt title, bold authors, `pubinfo:`, "Reviewed by" `reviewer:`; odd running head "Book Reviews"; no copyright line or folio on page 1; italic full-width extracts |
+| `brief` | `"brief"` | Briefly Noted: two columns, 9/11pt text, 9pt indent, compact lists and extracts; title block (10/11pt title, small bold authors, `pubinfo:`) above the columns; `#endbody()` ends the text with "---_Reviewer_"; odd running head = `dochead` |
+| `pubrec` | `"pubrec"` | Publications Received: two columns, 9/10pt text, 10pt paragraph skip, `#bookinfo[Title][Author \ Publisher ...]` entries; odd running head = `dochead` |
+| `index` | `index: true` | No effect: the class declares the option but never uses it (checked: the LaTeX output is identical with and without it). Accepted for completeness. |
+| `manuscript` | `manuscript: true` | Double-spaced |
+
+`dochead:` is `\sptitle`/`\dochead`. A book review, for example:
+
+```typ
+#show: coli.with(
+  style: "bookreview",
+  dochead: [Book Review],
+  title: [The Title of the Reviewed Book],
+  authors: [Book Author and Second Author],
+  pubinfo: [(University of Somewhere) \ Cambridge, MA: The MIT Press, 2025, xii+345 pp; hardbound, ISBN ...],
+  reviewer: [Reviewer Name \ University of Elsewhere],
+)
+```
+
+`tests/options/` has a test document for each option in LaTeX and Typst
+(generated from the same text by `make.py`), the PDFs, and side-by-side
+`*-comparison.pdf` files; `run.sh` rebuilds everything.
+
+### Flush bottom
+
+As in LaTeX (`\flushbottom`, the class default), every full page or column
+ends on the last baseline: the leftover space is distributed over the same
+skips that can stretch in `clv2025.cls` (each "plus 2pt"): above headings,
+around lists, display math, extracts, display text and algorithms, and around
+in-text figures and tables. Paragraphs never stretch. The last page of the
+document and pages that end with `#pagebreak()` stay ragged. This is done
+with weak fractional spacing in `src/coli-flush.typ`; `flushbottom: false`
+turns it off.
+
+### Fonts
+
+TeX Gyre Pagella (text, the Palatino clone that is metrically equivalent to
+URW Palladio), TeX Gyre Cursor (typewriter), and New Computer Modern Math
+(the class leaves math in Computer Modern). TeX Gyre fonts are on CTAN and in
+most TeX distributions; New Computer Modern Math ships with Typst.
+
+## Bibliography
+
+`src/coli-pergamon.typ` reimplements `compling.bst`: first author "Family,
+Given", later authors "Given Family", BibTeX-style sentence casing of article
+titles (done on the raw .bib text so that `{Braces}` protect case, use
+`add-cl-bib-resource`), natbib-style citations without a comma before the year,
+"et al." from four authors, and natbib's year compression ("Surname 2024,
+2025a", "Surname (2025b,c,d)").
+
+`tests/bib/` compares it with BibTeX on 31 entries covering all entry types in
+the CL style examples: `bibtest.tex` (LaTeX, `bibtest.pdf`) vs. `bibtest.typ`
+(`bibtest-typst.pdf`). The text of every citation and reference entry is
+identical; only some line breaks differ.
+
+## Verification
+
+`tests/layout/` holds the tools used to check the layout against the LaTeX
+class:
+
+- `lines.py file.pdf [pages]` lists every text line with its baseline, x
+  position, font and size.
+- `compare.py ref.pdf typst.pdf` matches lines of the two PDFs and prints the
+  vertical offset of each.
+- `sidebyside.py ref.pdf typst.pdf out [dpi] [pages]` renders pages next to
+  each other; `comparison.pdf` is the result for the sample article.
+
+Page geometry, running heads, folios, title block, section heads, lists,
+extracts, display text, footnotes, captions, table rows and the reference list
+match the LaTeX output of `COLI_template.tex` to within about 0.3pt where the
+page contents are the same; `tests/layout/comparison.pdf` shows the official
+(flush-bottom) LaTeX output and the Typst output side by side. Display math
+uses TeX's `\abovedisplayskip`/`\baselineskip` rules and `\jot`.
+
+For the class options (`tests/options/`), title blocks, running heads, folios,
+two-column geometry, lists and extracts were matched against LaTeX output with
+the same option; `summary.py` counts the lines that agree:
+
+| Option | Lines found in both | within 0.5pt | within 2pt |
+| --- | --- | --- | --- |
+| discussion | 85 of 102 | 72 | 72 |
+| bookreview | 84 of 99 | 53 | 67 |
+| brief | 129 of 209 | 91 | 91 |
+| pubrec | 143 of 146 | 7 | 16 |
+
+Most remaining offsets come from line breaks (a paragraph one line longer or
+shorter moves everything below it), from the footnote stretch (below), and in
+`pubrec` from the first page (below).
+
+Known differences:
+
+- **Line breaking and hyphenation** differ between TeX and Typst, so
+  paragraphs sometimes break differently and page contents shift by a line.
+- **Stretch on pages with footnotes.** LaTeX also stretches the space above
+  the footnotes (`\skip\footins`, 23pt plus 8pt), so on such pages it gives
+  most of the leftover space to that gap. Typst cannot stretch it, so the
+  headings and displays on those pages get a few points more space than in
+  LaTeX (up to ~8pt on page 1, which always has a footnote).
+- **Publications Received, page 1.** LaTeX starts both columns 5.4pt above
+  the normal first baseline (`\vskip -56.3pt` before the special title). Typst
+  cannot move columns above the top margin on one page only, so on page 1 the
+  columns start 5.4pt lower and may hold one line less.
+- **Large operators** (∑ with limits) are a little less tall in New Computer
+  Modern Math than in Computer Modern, so such displays take ~2–5pt less space.
+- **Float placement.** Typst's float algorithm differs from LaTeX's; a
+  bottom-placed table sits about 9pt lower than in LaTeX.
+- **Indentation after displays.** LaTeX indents a paragraph that follows a
+  list, display, extract or float after a blank line; Typst never indents a
+  paragraph that follows a block element (it cannot tell a new paragraph from
+  continued text there).
+- Not implemented: theorem environments, `\starttwocolumn`, and the trim
+  marks (the class never draws them).

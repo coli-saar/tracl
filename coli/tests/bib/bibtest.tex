@@ -1,0 +1,12 @@
+\documentclass[final]{clv2025}
+\jvol{vv}\jnum{nn}\jyear{2025}
+\runningtitle{Bib test}\runningauthor{Test}
+\begin{document}
+\section{Citations}
+Parenthetical: \cite{akmajian}. Multiple: \cite{akmajian,woods,winograd}. Same author: \cite{article2,article3}.
+With page: \cite[page 15]{woods}. Textual: \citet{woods}; \citet{akmajian}; \citet{Copestake2001}; \citet{Aho:72}; \citet{rasooli-tetrault-2015}.
+Two authors parenthetical \cite{andrew2007scalable}. Many authors \cite{abid2019gradio}. Prenote \citep[see][]{winograd}. Year only \citeyear{woods}. Name only \citeauthor{woods}.
+\nocite{*}
+\bibliographystyle{compling}
+\bibliography{allrefs}
+\end{document}
