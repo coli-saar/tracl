@@ -1,0 +1,21 @@
+[package]
+name = "tracoli"
+version = "VERSION"
+compiler = "0.15.0"
+entrypoint = "lib.typ"
+authors = ["Alexander Koller <https://www.coli.uni-saarland.de/~koller/>"]
+license = "Apache-2.0"
+description = "Template for articles in the journal Computational Linguistics."
+repository = "https://github.com/coli-saar/tracl"
+keywords = [
+    "Computational Linguistics", "MIT Press",
+    "Association for Computational Linguistics", "ACL",
+    "Natural Language Processing", "journal"
+]
+categories = ["paper"]
+disciplines = ["computer-science", "linguistics"]
+
+[template]
+path = "template"
+entrypoint = "main.typ"
+thumbnail = "thumbnail.png"

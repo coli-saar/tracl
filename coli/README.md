@@ -1,6 +1,6 @@
-# Typst template for *Computational Linguistics*
+# tracoli: Typst template for *Computational Linguistics*
 
-A Typst template that reproduces the layout of the journal *Computational
+tracoli is a Typst template that reproduces the layout of the journal *Computational
 Linguistics* (MIT Press / ACL), modeled on the official LaTeX class
 `clv2025.cls` and the BibTeX style `compling.bst` from the
 [CL style page](https://cljournal.org/index.php/cljournal/StyleGuide).
@@ -14,12 +14,18 @@ All class options of `clv2025.cls` are available (see
 [Article types](#article-types-class-options)), and pages are filled to the
 bottom like LaTeX's `\flushbottom` (see [Flush bottom](#flush-bottom)).
 
-**Important note:** _Computational Linguistics_ has a policy that you must submit LaTeX sources for the camera-ready version. Consider this template an experimental tech demo, or be ready to convert your document to LaTeX when it gets accepted.
-
 ## Usage
 
+Start a new article from the template with
+
+```
+typst init @preview/tracoli
+```
+
+or import the package into an existing document:
+
 ```typ
-#import "lib.typ": *
+#import "@preview/tracoli:0.1.0": *
 
 #add-cl-bib-resource(read("references.bib"))
 
@@ -54,7 +60,9 @@ Text continues on the same line (no blank line after the heading).
 #print-cl-bibliography()
 ```
 
-`template/main.typ` is a complete port of the official sample article
+Inside this repository, use `#import "lib.typ": *` (or a relative path to it)
+instead of the package import. `template/blank.typ` is the minimal starting
+document that `typst init` copies, and `template/main.typ` is a complete port of the official sample article
 `COLI_template.tex`, and `template/main.pdf` is its output.
 
 ### What maps to what
@@ -122,6 +130,23 @@ TeX Gyre Pagella (text, the Palatino clone that is metrically equivalent to
 URW Palladio), TeX Gyre Cursor (typewriter), and New Computer Modern Math
 (the class leaves math in Computer Modern). TeX Gyre fonts are on CTAN and in
 most TeX distributions; New Computer Modern Math ships with Typst.
+
+## Packaging
+
+The scripts in `scripts/` are the same as tracl's, for the package
+`tracoli`; run them from this directory.
+
+- `./scripts/make-release.sh 0.1.0 [--update-docs]` puts the package together
+  in `release/preview/tracoli/0.1.0` (`lib.typ`, `src/`, `README.md`,
+  `LICENSE`, `typst.toml` from `template/typst-template.toml`, the thumbnail,
+  and `template/blank.typ` with `references.bib` as the template).
+  `--update-docs` first sets the version in the import lines of
+  `template/blank.typ` and this README.
+- `./scripts/publish-local.sh` copies the release into Typst's local package
+  directory, for `#import "@local/tracoli:0.1.0": *`.
+- `./scripts/create-github.sh 0.1.0` (new fork) or
+  `./scripts/add-to-github.sh 0.1.0` (existing fork in `/tmp/typst-packages`)
+  push the release to a fork of `typst/packages`; the pull request is up to you.
 
 ## Bibliography
 

@@ -1,0 +1,8 @@
+.DS_Store
+release/
+tests/bib/*.aux
+tests/bib/*.log
+tests/bib/*.fls
+tests/bib/*.fdb_latexmk
+tests/bib/*.blg
+tests/bib/*.out
