@@ -78,7 +78,7 @@
 /// leading zero-height block fixes the position on which the decision is
 /// based, so that it does not depend on the decision.
 #let run-in-start(above, gap, indent, weight: 2, need: 40pt) = {
-  v(above - gap, weak: true)
+  v(above, weak: true)
   context {
     separator
     let active = open-here()

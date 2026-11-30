@@ -79,6 +79,8 @@ document that `typst init` copies, and `template/main.typ` is a complete port of
 | `\appendix`, `\appendixsection` | `#show: appendix` then `=` headings |
 | `\sptitle`, `\pubinfo`, `\reviewer`, `\endbody` | `dochead:`, `pubinfo:`, `reviewer:`, `#endbody()` |
 | `\bookinfo{title}{info}` | `#bookinfo[title][info]` |
+| `theorem`, `lemma`, `proposition`, `corollary`, `definition`, `example`, `remark`, `notation`, `assumption`, `case`, `numtheorem` | `#theorem[...]`, `#lemma[Note][...]`, ... (see [Theorems](#theorems)) |
+| `proof`, `proof*`, `solution`, `\qedhere` | `#proof[...]`, `#solution[...]`, `#qedhere` |
 | `\cite` / `\citet` (natbib) | `@key` or `#citep(..)` / `#citet(..)`; also `#citeyear`, `#citename` |
 | booktabs `\toprule` etc. | `toprule`, `midrule`, `bottomrule`, `cmidrule(a, b)`, `inset: booktabs-inset(..)` |
 
@@ -124,12 +126,64 @@ document and pages that end with `#pagebreak()` stay ragged. This is done
 with weak fractional spacing in `src/coli-flush.typ`; `flushbottom: false`
 turns it off.
 
+A heading that directly follows another heading (with no text in between)
+adds no space of its own, as with LaTeX's `\@startsection` after a heading.
+The 12pt below the first heading is the whole gap, and it does not stretch.
+A C head (`===`) right after a heading takes back the 12pt, as
+`clv2025.cls` does with `\vskip-12pt`. `tests/headings/` checks this against
+LaTeX on both flush and ragged pages.
+
+### Theorems
+
+The theorem environments of `clv2025.cls` (amsthm with the class's "break"
+style) are built on [ctheorems](https://typst.app/universe/package/ctheorems)
+1.1.3: a bold heading "Theorem 1" (with an optional note: "Lemma 2 (Main
+Lemma)") on a line of its own, an upright body, 6pt extra space above and
+below, and a separate counter for each environment, numbered through the
+whole article (not per section).
+
+```typ
+#theorem[Every tree is bipartite.] <thm:trees>
+#lemma[Main Lemma][...]                 // "Lemma 1 (Main Lemma)"
+#definition(numbering: none)[...]       // unnumbered "Definition"
+#proof[... ]                            // italic "Proof.", QED box at the end
+#proof[Proof of @thm:trees][
+  ... $ a = b #qedhere $                // QED box at the right of the display
+]
+#solution[...]                          // "Solution." instead of "Proof."
+#let conjecture = cl-theorem("conjecture", "Conjecture")   // new environment
+```
+
+The environments are `theorem`, `lemma`, `proposition`, `corollary`,
+`definition`, `example`, `remark`, `notation`, `assumption`, `case` and
+`numtheorem` (a second "Theorem" with its own counter), plus `proof` and
+`solution`. References (`@thm:trees`) print "Theorem 1". The class has no
+starred (unnumbered) variants; `numbering: none` gives one. As in LaTeX, a
+paragraph after a theorem or proof is indented. `tests/theorems/` compares
+all environments with LaTeX (`theorems-comparison.pdf`); every line is within
+0.5pt.
+
 ### Fonts
 
-TeX Gyre Pagella (text, the Palatino clone that is metrically equivalent to
-URW Palladio), TeX Gyre Cursor (typewriter), and New Computer Modern Math
-(the class leaves math in Computer Modern). TeX Gyre fonts are on CTAN and in
-most TeX distributions; New Computer Modern Math ships with Typst.
+The template needs these fonts:
+
+- **TeX Gyre Pagella** (text): the Palatino clone that is metrically
+  equivalent to URW Palladio, which the LaTeX class uses.
+  [Download](https://www.gust.org.pl/projects/e-foundry/tex-gyre/pagella)
+  (take the `otf` zip).
+- **TeX Gyre Cursor** (typewriter, e.g. e-mail addresses).
+  [Download](https://www.gust.org.pl/projects/e-foundry/tex-gyre/cursor)
+  (take the `otf` zip).
+- **New Computer Modern Math** (math; the class leaves math in Computer
+  Modern). It ships with Typst, so there is nothing to install.
+
+Both TeX Gyre fonts are also in the complete TeX Gyre bundle on CTAN
+([package page](https://ctan.org/pkg/tex-gyre),
+[zip](https://mirrors.ctan.org/fonts/tex-gyre.zip)), and TeX Live and MacTeX
+already include them (under `texmf-dist/fonts/opentype/public/tex-gyre/`).
+Install the `.otf` files as system fonts, or pass that directory to Typst
+with `--font-path`. Without them, Typst falls back to another font and the
+layout no longer matches the journal.
 
 ## Packaging
 
@@ -217,5 +271,5 @@ Known differences:
   list, display, extract or float after a blank line; Typst never indents a
   paragraph that follows a block element (it cannot tell a new paragraph from
   continued text there).
-- Not implemented: theorem environments, `\starttwocolumn`, and the trim
-  marks (the class never draws them).
+- Not implemented: `\starttwocolumn`, and the trim marks (the class never
+  draws them).

@@ -6,3 +6,6 @@ tests/bib/*.fls
 tests/bib/*.fdb_latexmk
 tests/bib/*.blg
 tests/bib/*.out
+tests/theorems/*.aux
+tests/theorems/*.log
+tests/theorems/*.out

@@ -5,6 +5,7 @@
 // Typst's `pt` is a PostScript point (1/72 in), TeX's is 1/72.27 in.
 
 #import "coli-pergamon.typ": cl-refsection
+#import "@preview/ctheorems:1.1.3": thmenv, thmcounters, thm-qed-show, thm-qed-done, thm-qed-symbol, thm-has-qedhere, qedhere
 #import "coli-flush.typ": flush-bottom, stretch-before, stretch-after, run-in-start, no-flush, at-top, end-mark, separator as flush-separator
 
 #let tpt = 72 / 72.27 * 1pt
@@ -163,7 +164,16 @@
   let above = skip + calc.max(bskip, prev-depth + 1 * tpt + h) - h
   let below = skip + calc.max(bskip, d + 1 * tpt + line-top) - d - line-top
   if stretch { stretch-before(above) }
-  block(above: above, below: below, width: 100%, { it; if stretch { end-mark } })
+  block(above: above, below: below, width: 100%, {
+    if thm-has-qedhere(it) {
+      // \qedhere in a proof: the QED box at the right margin, on this line
+      show metadata.where(value: "thm-qedhere"): none
+      grid(columns: (1fr, auto, 1fr), align: (auto, auto, right + horizon), [], it, context {
+        if thm-qed-done.get() == false { thm-qed-show }
+      })
+    } else { it }
+    if stretch { end-mark }
+  })
   if stretch { stretch-after() }
 }
 
@@ -336,6 +346,85 @@
   if r != none and config.get().style != "bookreview" [---#emph(r)]
 }
 
+// ---------------------------------------------------------------------------
+// Theorems (amsthm with the "break" style of clv2025.cls), built on ctheorems:
+// bold "Theorem 1 (Note)" on its own line, upright body, \topsep (6pt plus
+// 2pt) above and below, one counter per environment (not per section).
+// ---------------------------------------------------------------------------
+
+// amsthm's \openbox: a 0.6em x 0.675em square in a 0.77778em box
+#let qed-symbol = box(width: 0.77778em, align(center,
+  box(rect(width: 0.6em + 0.4 * tpt, height: 0.675em, stroke: 0.4 * tpt))))
+
+// An empty paragraph after a theorem, so that the next paragraph is indented
+// as in LaTeX (Typst indents only paragraphs that follow a paragraph). The
+// skip below the theorem comes after it, as weak spacing, so that it
+// collapses with the skip above a following theorem or heading.
+#let indent-next = par(spacing: 0pt, leading: 0pt, first-line-indent: 0pt,
+  text(size: 0pt, top-edge: 0pt, bottom-edge: 0pt, box()))
+
+#let theorem-format(head) = (name, number, body, ..args) => context {
+  let cfg = config.get()
+  let skip = 6 * tpt + cfg.normalsize.at(1) - top-skip
+  stretch-before(skip)
+  block(above: skip, below: 0pt, width: 100%, {
+    strong[#head#if number != none [ #number]#if name != none [ (#name)]]
+    linebreak()
+    body
+    end-mark
+  })
+  stretch-after()
+  indent-next
+  v(skip, weak: true)
+}
+
+/// A theorem-like environment in the CL style, e.g.
+/// `#let conjecture = cl-theorem("conjecture", "Conjecture")`.
+/// Use as `#theorem[...]`, `#theorem[Note][...]` for "Theorem 1 (Note)", and
+/// `#theorem(numbering: none)[...]` for an unnumbered one.
+#let cl-theorem(identifier, head) = thmenv(identifier, none, none, theorem-format(head)).with(
+  supplement: head, numbering: "1")
+
+#let theorem = cl-theorem("theorem", "Theorem")
+#let lemma = cl-theorem("lemma", "Lemma")
+#let proposition = cl-theorem("proposition", "Proposition")
+#let corollary = cl-theorem("corollary", "Corollary")
+#let definition = cl-theorem("definition", "Definition")
+#let example = cl-theorem("example", "Example")
+#let remark = cl-theorem("remark", "Remark")
+#let notation = cl-theorem("notation", "Notation")
+#let assumption = cl-theorem("assumption", "Assumption")
+#let case = cl-theorem("case", "Case")
+/// \numtheorem: "Theorem" with a counter of its own
+#let numtheorem = cl-theorem("numtheorem", "Theorem")
+
+// amsthm's proof: italic run-in label, \topsep 6pt plus 6pt, and the QED
+// box at the end of the last line (or where `#qedhere` is put).
+#let proof-format(label) = (name, number, body, ..args) => context {
+  let cfg = config.get()
+  let skip = 6 * tpt + cfg.normalsize.at(1) - top-skip
+  stretch-before(skip, weight: 6)
+  block(above: skip, below: 0pt, width: 100%, {
+    thm-qed-done.update(false)
+    emph[#if name != none { name } else { label }.]
+    h(0.5em)
+    body
+    context if thm-qed-done.at(here()) == false {
+      h(1fr)
+      thm-qed-show
+    }
+    end-mark
+  })
+  stretch-after(weight: 6)
+  indent-next
+  v(skip, weak: true)
+}
+
+/// Proof (\begin{proof}); `#proof[Proof of @thm:main][...]` changes the label.
+#let proof = thmenv("proof", none, none, proof-format("Proof")).with(numbering: none, supplement: "Proof")
+/// Solution (\begin{solution}): a proof labeled "Solution."
+#let solution = thmenv("solution", none, none, proof-format("Solution")).with(numbering: none, supplement: "Solution")
+
 /// Switches to appendix mode: section headings become "Appendix A: Title",
 /// and equations, figures, and tables are numbered A.1, A.2, ...
 /// Use as `#show: appendix`.
@@ -413,14 +502,37 @@
 
     // \title: \Large bold; ragged right with 4pc right indent (discussion:
     // plain ragged right)
+    // without \dochead the first title line sits at the top of the type area
+    // (its height exceeds \topskip)
     block(above: 0pt, below: 0pt, inset: (right: if style == "discussion" { 0pt } else { 4 * 12 * tpt }), {
-      v(34.0 * tpt - top-skip)
+      v(if dochead != none { 34.0 * tpt } else { 11.51 * tpt } - top-skip)
       title-lines(Large, title, weight: "bold")
     })
 
-    // authors: \large, 13pt baselineskip
+    // authors: \large, 13pt baselineskip, 29pt below the title (whose last
+    // line has the depth of a "y"); TeX's \lineskip rule applies when the
+    // author line is tall (superscripts)
     if authors != none {
-      block(above: 43.6 * tpt - top-skip, below: 0pt, {
+      let author-skip = context {
+        // depth of "y" in the title font (URW Palladio, \Large bold)
+        let title-depth = 3.35 * tpt
+        // height of the author line: at least an "l" (\vphantom{pl}), more
+        // with superscripts (affiliation numbers, footnote marks)
+        let author-height = measure({
+          set text(size: large.at(0), top-edge: "bounds", bottom-edge: "baseline")
+          [pl]
+        }).height
+        let r = repr(authors)
+        if r.contains("super(") or r.contains("footnote(") {
+          author-height = calc.max(author-height, 4.36 * tpt + measure({
+            set text(size: 8 * tpt, top-edge: "bounds", bottom-edge: "baseline")
+            [1]
+          }).height)
+        }
+        v(29 * tpt + calc.max(13 * tpt, title-depth + 1 * tpt + author-height) - top-skip)
+      }
+      author-skip
+      block(above: 0pt, below: 0pt, {
         set text(size: large.at(0), top-edge: top-skip, bottom-edge: "baseline")
         set par(leading: large.at(1) - top-skip)
         set super(size: 8 * tpt, baseline: -4.36 * tpt, typographic: false)
@@ -428,6 +540,10 @@
       })
     }
 
+    if affiliations == none and authors != none {
+      // the author's \vspace{12pt}, then \addvspace{31pt}
+      block(above: 0pt, below: 42.6 * tpt + ns.at(1) - top-skip, width: 100%)
+    }
     if affiliations != none {
       block(above: 21.02 * tpt, below: 0pt, {
         set text(size: ns.at(0), top-edge: top-skip, bottom-edge: "baseline")
@@ -589,6 +705,19 @@
 
   // ----- headings -----
   set heading(numbering: "1.1")
+  // A head directly after another (no text in between) sets LaTeX's
+  // \if@nobreak, and \@startsection then adds no skip of its own: the
+  // afterskip of the previous head (12pt) is the whole gap, without stretch.
+  // A display head marks its end; the next head checks whether it starts
+  // right there (in the same column).
+  let heading-end = [#metadata("coli-heading-end")<coli-heading-end>]
+  let follows-heading() = {
+    let prev = query(selector(<coli-heading-end>).before(here()))
+    if prev.len() == 0 { return false }
+    let a = prev.last().location().position()
+    let b = here().position()
+    a.page == b.page and calc.abs(a.x - b.x) < 1pt and b.y - a.y >= -0.5pt and b.y - a.y < 12 * tpt + par-gap + 1pt
+  }
   // A head (section): bold, "1. Title", 12pt above and below.
   show heading.where(level: 1): it => context {
     let app = in-appendix.get()
@@ -599,7 +728,7 @@
     }
     // The first section follows the abstract's \addvspace{12pt}, which
     // swallows the (equal) stretchable section skip in LaTeX.
-    if not (counter(heading).get() == (1,) and not app) { stretch-before(12 * tpt + par-gap) }
+    if not (counter(heading).get() == (1,) and not app) and not follows-heading() { stretch-before(12 * tpt + par-gap) }
     block(above: 12 * tpt + par-gap, below: 12 * tpt + par-gap, sticky: true, {
       set par(first-line-indent: 0pt, justify: false, hanging-indent: 0pt)
       set text(size: normalsize.at(0), weight: "bold")
@@ -611,17 +740,28 @@
         it.body
       }
     })
+    heading-end
   }
   // B head (subsection): bold, "1.1 Title", 12pt above and below.
-  show heading.where(level: 2): it => stretch-before(12 * tpt + par-gap) + block(above: 12 * tpt + par-gap, below: 12 * tpt + par-gap, sticky: true, {
-    set par(first-line-indent: 0pt, justify: false)
-    set text(size: normalsize.at(0), weight: "bold")
-    if it.numbering != none [#counter(heading).display()#h(0.25em)#it.body] else { it.body }
-  })
+  show heading.where(level: 2): it => context {
+    if not follows-heading() { stretch-before(12 * tpt + par-gap) }
+    block(above: 12 * tpt + par-gap, below: 12 * tpt + par-gap, sticky: true, {
+      set par(first-line-indent: 0pt, justify: false)
+      set text(size: normalsize.at(0), weight: "bold")
+      if it.numbering != none [#counter(heading).display()#h(0.25em)#it.body] else { it.body }
+    })
+    heading-end
+  }
   // C head (subsubsection): bold run-in "1.1.1 Title." Write the paragraph
   // directly below the heading (no blank line) to get a run-in heading.
   show heading.where(level: 3): it => {
-    run-in-start(12 * tpt + par-gap, par-gap, par-indent)
+    context if follows-heading() {
+      // \if@nobreak: \vskip-12pt takes back most of the head's afterskip.
+      v(-12 * tpt)
+      flush-separator
+    } else {
+      run-in-start(12 * tpt + par-gap, par-gap, par-indent)
+    }
     text(weight: "bold", {
       if it.numbering != none [#counter(heading).display()#h(0.25em)]
       it.body
@@ -630,7 +770,12 @@
   }
   // D head (paragraph): italic run-in, unnumbered.
   show heading.where(level: 4): it => {
-    run-in-start(12 * tpt + par-gap, par-gap, par-indent)
+    context if follows-heading() {
+      v(12 * tpt + par-gap, weak: true)
+      flush-separator
+    } else {
+      run-in-start(12 * tpt + par-gap, par-gap, par-indent)
+    }
     text(style: "italic", weight: "regular", [#it.body.])
   }
   show heading.where(level: 5): it => {
@@ -671,6 +816,8 @@
     })
   }
   show figure: it => {
+    // theorem environments (ctheorems) are figures of kind "thmenv"
+    if it.kind == "thmenv" { return it.body }
     set align(left)
     let cap-below = it.caption != none and it.kind != table
     // \intextsep 12pt (+ the depth of the line above), \vskip-2.6pt after the caption
@@ -718,6 +865,23 @@
       })
     }
   })
+
+  // ----- theorems -----
+  // (like ctheorems' thmrules, except for the equation rule: display math is
+  // handled by `display-math`)
+  thm-qed-symbol.update(qed-symbol)
+  show metadata.where(value: "thm-qedhere"): {
+    h(1fr)
+    thm-qed-show
+  }
+  show ref: it => {
+    let el = it.element
+    if el == none or el.func() != figure or el.kind != "thmenv" { return it }
+    let supplement = if it.citation.supplement != none { it.citation.supplement } else { el.supplement }
+    let thms = query(selector(<meta:thmenvcounter>).after(el.location()))
+    let number = thmcounters.at(thms.first().location()).at("latest")
+    link(it.target, [#supplement~#numbering(el.numbering, ..number)])
+  }
 
   // ----- citations and bibliography -----
   show: cl-refsection
