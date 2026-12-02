@@ -18,14 +18,16 @@ An example of an accepted EMNLP paper prepared with tracl is [Duchnowski et al. 
 ## Flush bottom
 
 tracl justifies completed text columns vertically, like LaTeX's
-`\flushbottom`, with the [traflush](traflush/README.md) package (in
-`traflush/`). The glue between paragraphs and around headings is declared in
-`src/tracl.typ`, copied literally from `acl.sty`, e.g. `glue(2.0 * ex, plus:
-0.5 * ex, minus: 0.2 * ex)` above a section. traflush uses its stretch; the natural sizes
-are matched to the LaTeX PDFs in the heading rule, and shrink is not applied
-(see the traflush README). To work on tracl before a traflush version is on Typst
-Universe, install it locally first: `cd traflush && ./scripts/make-release.sh
-0.1.0 && ./scripts/publish-local.sh`.
+`\flushbottom`, with the [procrustes](https://github.com/alexanderkoller/procrustes) package. The glue between paragraphs and around headings is declared in
+`src/tracl.typ`. Its stretch (and shrink) are those of `acl.sty`, converted
+from ex to pt (1ex of the 11pt body is 4.91pt), e.g. `glue(15.91pt, plus:
+2.45pt, minus: 0.98pt)` above a section for `2.0ex plus .5ex minus .2ex`.
+The natural sizes are chosen such that the distances between baselines
+match the LaTeX PDFs. procrustes stretches the spaces like LaTeX, but does not
+shrink them yet (see the procrustes README).
+To work on tracl before a procrustes version is on Typst
+Universe, install it locally first: in a checkout of https://github.com/alexanderkoller/procrustes,
+run `./scripts/make-release.sh 0.1.0 && ./scripts/publish-local.sh`.
 
 ## Obtaining the fonts
 

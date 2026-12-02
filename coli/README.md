@@ -123,7 +123,7 @@ skips that can stretch in `clv2025.cls` (each "plus 2pt"): above headings,
 around lists, display math, extracts, display text and algorithms, and around
 in-text figures and tables. Paragraphs never stretch. The last page of the
 document and pages that end with `#pagebreak()` stay ragged. This is done
-with the [traflush](../traflush/README.md) package, which tracoli imports;
+with the [procrustes](https://github.com/alexanderkoller/procrustes) package, which tracoli imports;
 `flushbottom: false` turns it off. The glue of each kind of space is
 declared once, at the end of `coli()` in `src/coli.typ`, as in the class,
 e.g. `heading: (above: glue(12 * tpt, plus: 2 * tpt), below: 12 * tpt)` or
@@ -198,8 +198,8 @@ layout no longer matches the journal.
 
 ## Packaging
 
-tracoli imports `@preview/traflush` (in `../traflush/`). Until that version
-is on Typst Universe, install it first with traflush's own
+tracoli imports `@preview/procrustes` (https://github.com/alexanderkoller/procrustes). Until that version
+is on Typst Universe, install it first with procrustes's own
 `scripts/make-release.sh` and `scripts/publish-local.sh`, or the tests and
 templates will not compile.
 

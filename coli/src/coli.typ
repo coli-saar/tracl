@@ -6,7 +6,7 @@
 
 #import "coli-pergamon.typ": cl-refsection
 #import "@preview/ctheorems:1.1.3": thmenv, thmcounters, thm-qed-show, thm-qed-done, thm-qed-symbol, thm-has-qedhere, qedhere
-#import "@preview/traflush:0.1.0": flush-bottom, glue, natural, stretch-before, stretch-after, run-in-start, no-flush, at-top, end-mark, separator as flush-separator
+#import "@preview/procrustes:0.1.0": flush-bottom, glue, natural, stretch-before, stretch-after, run-in-start, no-flush, at-top, end-mark, separator as flush-separator
 
 #let tpt = 72 / 72.27 * 1pt
 
@@ -193,10 +193,14 @@
   // At the end of a theorem, the theorem places the space below the display
   // (and its stretch), after its own end.
   let last = stretch and display-ends-theorem()
-  if last {
-    [#metadata(below)<coli-display-below>]
-    below = 0pt
-  }
+  // The space below is reported after every display, and the theorem checks
+  // by itself whether a display ends it (see theorem-skip-below). If only a
+  // display that knows it ends a theorem reported it, the theorem's skip
+  // would wait for that display's own check, one layout pass later, and the
+  // two layers of introspection, plus the stretch decisions on flush-bottom
+  // pages, can exceed Typst's five layout passes.
+  let reported = below
+  if last { below = 0pt }
   if stretch { stretch-before("display", adjust: above - skip) }
   block(above: above, below: below, width: 100%, {
     if thm-has-qedhere(it) {
@@ -208,6 +212,7 @@
     } else { it }
     if stretch { end-mark }
   })
+  if stretch [#metadata(reported)<coli-display-below>]
   if stretch and not last { stretch-after("display") }
 }
 
@@ -417,7 +422,14 @@
   let ends = query(selector(<coli-thm-end>).after(here()))
   if ends.len() == 0 { return skip }
   let displays = query(selector(<coli-display-below>).after(here()).before(ends.first().location()))
-  if displays.len() == 0 { skip } else { calc.max(skip, displays.last().value) }
+  if displays.len() == 0 { return skip }
+  // (Only a display at the very end counts: no paragraph, display or figure
+  // comes between it and the end of the theorem. Document order only, like
+  // display-ends-theorem.)
+  let display = displays.last()
+  let material = selector.or(<coli-par-end>, math.equation.where(block: true), figure)
+  if query(material.after(display.location(), inclusive: false).before(ends.first().location())).len() > 0 { return skip }
+  calc.max(skip, display.value)
 }
 
 #let theorem-format(head) = (name, number, body, ..args) => context {
@@ -785,7 +797,7 @@
     let fields = it.fields()
     let body = fields.remove("body")
     let original-label = fields.remove("label", default: none)
-    // `+` keeps the sequence flat, so that a marker that traflush puts at the
+    // `+` keeps the sequence flat, so that a marker that procrustes puts at the
     // start of the paragraph stays its first child.
     [#par(..fields, body + par-end)#original-label]
   }
@@ -982,7 +994,7 @@
   // \maketitle resets the footnote counter
   counter(footnote).update(0)
 
-  // The glue of clv2025.cls, which traflush stretches on flush-bottom pages.
+  // The glue of clv2025.cls, which procrustes stretches on flush-bottom pages.
   // The template adds the TeX-to-Typst baseline corrections to the natural
   // sizes (`adjust`). clv2025 has no active shrink ("minus") in these skips.
   let ec = cfg.extract

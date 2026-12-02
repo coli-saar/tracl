@@ -10,7 +10,7 @@
 //   #print-cl-bibliography()                    // or show-all: true  (= \nocite{*})
 
 #import "@preview/pergamon:0.8.0": *
-#import "@preview/traflush:0.1.0": glue, stretch-before, no-flush
+#import "@preview/procrustes:0.1.0": glue, stretch-before, no-flush
 #import "@preview/oxifmt:1.0.0": strfmt
 
 #let nb = "\u{a0}"

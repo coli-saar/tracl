@@ -1,5 +1,5 @@
 #import "tracl-units.typ": tex-pt
-#import "@preview/traflush:0.1.0": no-flush
+#import "@preview/procrustes:0.1.0": no-flush
 #import "@preview/oxifmt:1.0.0": strfmt
 #import "@preview/pergamon:0.7.1": *
 #let dev = pergamon-dev
