@@ -44,6 +44,7 @@ or import the package into an existing document:
   // style: "discussion",              // class option, see below
   // manuscript: true,                 // double-spaced submission version
   // flushbottom: false,               // ragged-bottom pages
+  // page-stretch: "clv2025",           // stretch exactly like the LaTeX class
 )
 
 = Introduction
@@ -121,7 +122,7 @@ As in LaTeX (`\flushbottom`, the class default), every full page or column
 ends on the last baseline: the leftover space is distributed over the same
 skips that can stretch in `clv2025.cls` (each "plus 2pt"): above headings,
 around lists, display math, extracts, display text and algorithms, and around
-in-text figures and tables. Paragraphs never stretch. The last page of the
+in-text figures and tables. The last page of the
 document and pages that end with `#pagebreak()` stay ragged. This is done
 with the [procrustes](https://github.com/alexanderkoller/procrustes) package, which tracoli imports;
 `flushbottom: false` turns it off. The glue of each kind of space is
@@ -129,6 +130,21 @@ declared once, at the end of `coli()` in `src/coli.typ`, as in the class,
 e.g. `heading: (above: glue(12 * tpt, plus: 2 * tpt), below: 12 * tpt)` or
 `proof: glue(6 * tpt, plus: 6 * tpt)` (`tpt` is TeX's point). Both the natural sizes and the stretch come from there; the template
 code only adds the corrections between TeX's and Typst's baseline models.
+
+`page-stretch` chooses how the leftover space is shared:
+
+- `"balanced"` (default): the space between two paragraphs stretches too,
+  as with LaTeX's `\parskip 0pt plus 1pt` (half as willing as the other
+  skips; the skips above headings get the paragraph's 1pt on top, as in
+  LaTeX). A page with a display and a few paragraphs then no longer puts
+  nearly all its leftover space around the display.
+- `"clv2025"`: exactly the glue of `clv2025.cls`, whose `\parskip` is rigid,
+  so paragraphs never stretch and the leftover space goes around displays,
+  headings and lists. Use this for the version you submit, so that pages look
+  like those of the official LaTeX template.
+
+The natural layout and the page breaks are the same with both settings;
+only the distribution of the leftover space on full pages differs.
 
 A heading that directly follows another heading (with no text in between)
 adds no space of its own, as with LaTeX's `\@startsection` after a heading.

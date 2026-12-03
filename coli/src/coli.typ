@@ -6,7 +6,13 @@
 
 #import "coli-pergamon.typ": cl-refsection
 #import "@preview/ctheorems:1.1.3": thmenv, thmcounters, thm-qed-show, thm-qed-done, thm-qed-symbol, thm-has-qedhere, qedhere
-#import "@preview/procrustes:0.1.0": flush-bottom, glue, natural, stretch-before, stretch-after, run-in-start, no-flush, at-top, end-mark, separator as flush-separator
+#import "@preview/procrustes:0.1.0": flush-bottom, glue, natural, stretch-before, stretch-after, run-in-start, no-flush, at-top, end-mark, separator as flush-separator, flush-enabled
+
+// Paragraphs inside blocks, cells, footnotes and the like get no paragraph
+// stretch. They are recognized by an otherwise unused style, like procrustes
+// does for nested layouts (whose own value is also recognized).
+#let nested-flag = 0.000321pt
+#let procrustes-nested-flag = 0.000123pt
 
 #let tpt = 72 / 72.27 * 1pt
 
@@ -399,8 +405,11 @@
 // as in LaTeX (Typst indents only paragraphs that follow a paragraph). The
 // skip below the theorem comes after it, as weak spacing, so that it
 // collapses with the skip above a following theorem or heading.
+// (It ends with the marker that the paragraph rule of `coli` looks for, so
+// that it is not marked as a paragraph: the paragraph after the theorem gets
+// no paragraph stretch, only the theorem's own.)
 #let indent-next = par(spacing: 0pt, leading: 0pt, first-line-indent: 0pt,
-  text(size: 0pt, top-edge: 0pt, bottom-edge: 0pt, box()))
+  text(size: 0pt, top-edge: 0pt, bottom-edge: 0pt, box()) + metadata("coli-par-end"))
 
 // The head and the body are set in the page's flow, not in a block, so that
 // a theorem breaks across pages and the glue in it (around displays, lists,
@@ -738,6 +747,14 @@
   /// by stretching the space around headings, lists, displays and in-text
   /// floats. Set to false for ragged-bottom pages.
   flushbottom: true,
+  /// How flush-bottom pages distribute their extra space.
+  /// "balanced": the space between paragraphs stretches too, as with
+  /// \parskip `0pt plus 1pt` (half as willing as the skips around headings,
+  /// displays, lists, ..., which have plus 2pt).
+  /// "clv2025": exactly the glue of clv2025.cls, whose \parskip is rigid, so
+  /// that all extra space goes around displays, headings and lists, as in the
+  /// official LaTeX template. -> str
+  page-stretch: "balanced",
   body,
 ) = {
   set document(title: title)
@@ -750,6 +767,10 @@
   display-bskip.update(bskip)
   // distance between the last line of a paragraph and the next line (plus \parskip)
   let par-gap = bskip - top-skip + cfg.parskip
+  assert(page-stretch in ("balanced", "clv2025"),
+    message: "page-stretch must be \"balanced\" or \"clv2025\", not " + repr(page-stretch))
+  // the stretch of \parskip
+  let parskip-stretch = if page-stretch == "balanced" { 1 * tpt } else { 0pt }
 
   set page(
     width: page-width,
@@ -769,7 +790,7 @@
 
   set text(font: cl-serif, size: normalsize.at(0), top-edge: top-skip, bottom-edge: "baseline",
     lang: "en", hyphenate: true, costs: (hyphenation: 300%))
-  set columns(gutter: 24 * tpt)
+  set columns(gutter: 24 * tpt)  // (also `gutter` below)
   set par(justify: true, leading: bskip - top-skip, spacing: par-gap,
     first-line-indent: (amount: par-indent, all: false))
   show math.equation: set text(font: cl-math)
@@ -793,13 +814,66 @@
     while last.fields().at("children", default: ()).len() > 0 { last = last.children.last() }
     last.func() == metadata and last.value == "coli-par-end"
   }
+  // Stretch between two paragraphs (\parskip) on flush-bottom pages. Only
+  // between two paragraphs of the main flow that directly follow each other:
+  // no heading, display, list, figure, theorem or other element with
+  // spacing of its own lies between them (in LaTeX, these have glue of their
+  // own instead of \parskip, or the text after them continues the
+  // paragraph). Typst indents a paragraph only when it directly follows
+  // another one, so a paragraph that is not indented gets no stretch either
+  // (e.g. after a block of another template or of the document). Only where
+  // both paragraphs lie in the same column, so that the stretch never ends
+  // up at the bottom of a column. Not inside blocks, cells, footnotes and
+  // the like (see `nested-flag`), where fractional spacing would expand the
+  // block. The natural size stays the paragraph spacing.
+  // (Whether a paragraph is in the main flow is recorded at its start.)
+  let par-start = context [#metadata(outline.indent not in (nested-flag, procrustes-nested-flag))<coli-par-start>]
+  let par-weight = parskip-stretch / 1pt
+  let interrupting = selector.or(heading, <coli-heading-end>, math.equation.where(block: true),
+    figure.where(placement: none), figure.where(kind: "thmenv"), <coli-thm-end>, <procrustes-end>,
+    list, enum, terms, table, raw.where(block: true), quote.where(block: true))
+  let gutter = 24 * tpt
+  let column-width = (text-width - (cfg.columns - 1) * gutter) / cfg.columns
+  let column-of(p) = calc.clamp(int((p.x - margin-left + gutter / 2) / (column-width + gutter)), 0, cfg.columns - 1)
+  let indented(p) = {
+    let indent = par.first-line-indent
+    let amount = if type(indent) == dictionary { indent.amount } else { indent }
+    let x = p.x - margin-left - column-of(p) * (column-width + gutter)
+    amount.to-absolute() > 0pt and calc.abs((x - amount.to-absolute()) / 1pt) < 0.5
+  }
+  let par-stretch = context {
+    if par-weight > 0 and flush-enabled.get() and outline.indent not in (nested-flag, procrustes-nested-flag) {
+      let previous = query(selector(<coli-par-end>).before(here()))
+      // (The previous paragraph must be one of the main flow too, not, e.g.,
+      // one in the title block or in a list.)
+      let previous-start = query(selector(<coli-par-start>).before(here()))
+      let start = query(selector(<coli-par-start>).after(here()))
+      let end = query(selector(<coli-par-end>).after(here()))
+      if previous.len() > 0 and previous-start.len() > 0 and previous-start.last().value == true and start.len() > 0 and end.len() > 0 {
+        let (a, b) = (previous.last().location().position(), start.first().location().position())
+        if a.page == b.page and column-of(a) == column-of(b) and b.y > a.y and indented(b) and query(interrupting
+            .after(previous.last().location()).before(end.first().location())).len() == 0 {
+          // A weak fractional space swallows the weak paragraph spacing, so
+          // that is restored first.
+          v(par.spacing)
+          v(par-weight * 1fr, weak: true)
+        }
+      }
+    }
+  }
+  // (Only when paragraphs stretch, so that "clv2025" leaves everything as
+  // it was.)
+  show block: it => if par-weight > 0 { set outline(indent: nested-flag); it } else { it }
+  show grid.cell: it => if par-weight > 0 { set outline(indent: nested-flag); it } else { it }
+  show table.cell: it => if par-weight > 0 { set outline(indent: nested-flag); it } else { it }
+  show footnote.entry: it => if par-weight > 0 { set outline(indent: nested-flag); it } else { it }
   show par: it => if ends-marked(it.body) { it } else {
     let fields = it.fields()
     let body = fields.remove("body")
     let original-label = fields.remove("label", default: none)
-    // `+` keeps the sequence flat, so that a marker that procrustes puts at the
-    // start of the paragraph stays its first child.
-    [#par(..fields, body + par-end)#original-label]
+    if par-weight > 0 { par-stretch; [#par(..fields, par-start + body + par-end)#original-label] } else {
+      [#par(..fields, body + par-end)#original-label]
+    }
   }
   let follows-heading() = {
     let prev = query(selector(<coli-heading-end>).before(here()))
@@ -1001,9 +1075,11 @@
   show: flush-bottom.with(enabled: flushbottom, stretch: (
     // \section ... \paragraph: beforeskip -12pt plus -2pt (the minus sign
     // only means "do not indent the next paragraph"), afterskip 12pt
-    heading: (above: glue(12 * tpt, plus: 2 * tpt), below: 12 * tpt),
-    subparagraph: glue(6 * tpt, plus: 2 * tpt),
-    acknowledgments: glue(14 * tpt, plus: 2 * tpt),
+    // A heading starts a paragraph, so \parskip comes on top of the skip
+    // above it (see `page-stretch`).
+    heading: (above: glue(12 * tpt, plus: 2 * tpt + parskip-stretch), below: 12 * tpt),
+    subparagraph: glue(6 * tpt, plus: 2 * tpt + parskip-stretch),
+    acknowledgments: glue(14 * tpt, plus: 2 * tpt + parskip-stretch),
     display: glue(cfg.display-skip, plus: 2 * tpt),  // \abovedisplayskip
     list: glue(cfg.list.topsep, plus: 2 * tpt),      // \topsep
     extract: (above: glue(ec.above, plus: 2 * tpt), below: glue(ec.below, plus: 2 * tpt)),
