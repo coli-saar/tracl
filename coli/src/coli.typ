@@ -995,7 +995,10 @@
     // the text around it.
     if it.kind == "thmenv" { return { set align(left); it.body } }
     set align(left)
-    let cap-below = it.caption != none and it.kind != table
+    // The caption goes where figure.caption(position: ..) says: tables
+    // default to top (CL style, set above), everything else to bottom.
+    let cap-pos = if it.caption == none { none } else if it.caption.has("position") { it.caption.position } else { figure.caption.position }
+    let cap-below = cap-pos == bottom
     // \intextsep 12pt (+ the depth of the line above), \vskip-2.6pt after the caption
     let content = block(width: 100%, above: 14.7 * tpt, below: 14.1 * tpt, breakable: false, {
       if it.caption != none and not cap-below { it.caption; v(2.5 * tpt + small.at(1) - top-skip - 3.9 * tpt) }
